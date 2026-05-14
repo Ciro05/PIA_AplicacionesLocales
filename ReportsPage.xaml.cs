@@ -1,19 +1,33 @@
+using ClosedXML.Excel;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using QuestPDF.Drawing;
+using QuestPDF.Fluent;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.Foundation;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using Windows.Storage.Streams;
 using Windows.UI;
-
-// Aliases para evitar ambigüedad
-using XamlPath = Microsoft.UI.Xaml.Shapes.Path;
+using WinRT.Interop;
 using IOFile = System.IO.File;
+using QColors = QuestPDF.Helpers.Colors;
+using QSize = QuestPDF.Infrastructure.Size;
+using XamlPath = Microsoft.UI.Xaml.Shapes.Path;
+
 
 namespace Formulario_1
 {
@@ -25,6 +39,8 @@ namespace Formulario_1
 
     public sealed partial class ReportsPage : Page
     {
+        private List<Cita> todas = new();
+
         private static readonly Color[] Paleta =
         {
             Color.FromArgb(255,   0, 121, 107),
@@ -50,7 +66,449 @@ namespace Formulario_1
             dpDesde.SelectedDateChanged += (s, e) => ActualizarChipFechas();
             dpHasta.SelectedDateChanged += (s, e) => ActualizarChipFechas();
 
+            SuscribirEventosTexto(); // <- IMPORTANTE
+
+
             CargarDoctores();
+        }
+
+        private void cbOrdenamiento_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // 1. Verificamos que el ListView y su contenido no sean nulos
+            if (lvResultados?.ItemsSource == null) return;
+
+            // 2. Usamos el 'as' con validación o el casting seguro
+            if (sender is ComboBox combo && combo.SelectedItem is ComboBoxItem itemSeleccionado)
+            {
+                // El operador '?' evita el error de desreferencia nula
+                string? orden = itemSeleccionado.Tag?.ToString();
+
+                // 3. Obtenemos la lista y verificamos que no sea nula antes de usar LINQ
+                if (lvResultados.ItemsSource is IEnumerable<Cita> listaActual && orden != null)
+                {
+                    if (orden == "Asc")
+                    {
+                        lvResultados.ItemsSource = listaActual.OrderBy(c => c.FechaCita).ToList();
+                    }
+                    else
+                    {
+                        lvResultados.ItemsSource = listaActual.OrderByDescending(c => c.FechaCita).ToList();
+                    }
+                }
+            }
+        }
+
+        private async Task<string> GuardarCanvasComoImagen(Canvas canvas, string nombreArchivo)
+        {
+            RenderTargetBitmap render = new RenderTargetBitmap();
+
+            await render.RenderAsync(canvas);
+
+            var pixels = await render.GetPixelsAsync();
+
+            byte[] bytes = pixels.ToArray();
+
+            StorageFolder carpetaTemp = ApplicationData.Current.TemporaryFolder;
+
+            StorageFile archivo = await carpetaTemp.CreateFileAsync(
+                nombreArchivo,
+                CreationCollisionOption.ReplaceExisting);
+
+            using (IRandomAccessStream stream = await archivo.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                BitmapEncoder encoder =
+                    await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+
+                encoder.SetPixelData(
+                    BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Premultiplied,
+                    (uint)render.PixelWidth,
+                    (uint)render.PixelHeight,
+                    96,
+                    96,
+                    bytes);
+
+                await encoder.FlushAsync();
+            }
+
+            return archivo.Path;
+        }
+
+        private async void ExportarExcel_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var citas = lvResultados.ItemsSource as List<Cita>;
+
+                if (citas == null || citas.Count == 0)
+                {
+                    await MostrarMensaje("Sin datos", "No hay resultados para exportar.");
+                    return;
+                }
+
+                using var wb = new XLWorkbook();
+
+                string imgDoctores = await GuardarCanvasComoImagen(canvasDoctores, "doctores.png");
+                string imgDias = await GuardarCanvasComoImagen(canvasDias, "dias.png");
+                string imgEdades = await GuardarCanvasComoImagen(canvasEdades, "edades.png");
+                string imgMeses = await GuardarCanvasComoImagen(canvasMeses, "meses.png");
+
+                var wsGraficas = wb.Worksheets.Add("Gráficas");
+
+                wsGraficas.AddPicture(imgDoctores)
+                    .MoveTo(wsGraficas.Cell("B2"))
+                    .WithSize(300, 220);
+
+                wsGraficas.AddPicture(imgDias)
+                    .MoveTo(wsGraficas.Cell("J2"))
+                    .WithSize(300, 220);
+
+                wsGraficas.AddPicture(imgEdades)
+                    .MoveTo(wsGraficas.Cell("B20"))
+                    .WithSize(300, 220);
+
+                wsGraficas.AddPicture(imgMeses)
+                    .MoveTo(wsGraficas.Cell("J20"))
+                    .WithSize(300, 220);
+
+                wsGraficas.ShowGridLines = false;
+
+                var ws = wb.Worksheets.Add("Reporte");
+
+                // ENCABEZADOS
+                ws.Cell(1, 1).Value = "Folio";
+                ws.Cell(1, 2).Value = "Paciente";
+                ws.Cell(1, 3).Value = "Doctor";
+                ws.Cell(1, 4).Value = "Fecha";
+                ws.Cell(1, 5).Value = "Hora";
+                ws.Cell(1, 6).Value = "Motivo";
+                ws.Cell(1, 7).Value = "Edad";
+                ws.Cell(1, 8).Value = "Enfermedades";
+                ws.Cell(1, 9).Value = "Cirugías";
+
+                // ESTILO ENCABEZADOS
+                var encabezado = ws.Range(1, 1, 1, 9);
+
+                encabezado.Style.Font.Bold = true;
+                encabezado.Style.Fill.BackgroundColor = XLColor.Teal;
+                encabezado.Style.Font.FontColor = XLColor.White;
+
+                // DATOS
+                int fila = 2;
+
+                foreach (var c in citas)
+                {
+                    ws.Cell(fila, 1).Value = c.Id;
+                    ws.Cell(fila, 2).Value = c.Nombre;
+                    ws.Cell(fila, 3).Value = c.Doctor;
+                    ws.Cell(fila, 4).Value = c.FechaCita.ToString("dd/MM/yyyy");
+                    ws.Cell(fila, 5).Value = c.Hora;
+                    ws.Cell(fila, 6).Value = c.Motivo;
+                    ws.Cell(fila, 7).Value = c.Edad;
+                    ws.Cell(fila, 8).Value = c.EnfermedadesTexto;
+                    ws.Cell(fila, 9).Value = c.CirugiasTexto;
+
+                    fila++;
+                }
+
+                // Ajustar columnas
+                ws.Columns().AdjustToContents();
+
+                // File Picker
+                var picker = new FileSavePicker();
+
+                picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+
+                picker.FileTypeChoices.Add(
+                    "Excel",
+                    new List<string>() { ".xlsx" });
+
+                picker.SuggestedFileName = "Reporte_Citas";
+
+                // NECESARIO para WinUI 3
+                var hwnd = WindowNative.GetWindowHandle(App.MainAppWindow);
+
+                InitializeWithWindow.Initialize(picker, hwnd);
+
+                StorageFile archivo = await picker.PickSaveFileAsync();
+
+                if (archivo == null)
+                    return;
+
+
+
+                // Guardar archivo
+                using (var stream = await archivo.OpenStreamForWriteAsync())
+                {
+                    wb.SaveAs(stream);
+                }
+
+                await MostrarMensaje("Éxito", "Reporte exportado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                await MostrarMensaje("Error", ex.Message);
+            }
+        }
+
+        private bool TieneCaracteresRepetidos(string texto)
+        {
+            return Regex.IsMatch(texto, @"(.)\1{3,}");
+        }
+
+        private void MostrarAlerta(TextBlock tb, string mensaje)
+        {
+            tb.Text = mensaje;
+            tb.Visibility = Visibility.Visible;
+        }
+
+        private void OcultarAlerta(TextBlock tb)
+        {
+            tb.Text = "";
+            tb.Visibility = Visibility.Collapsed;
+        }
+
+        private void SuscribirEventosTexto()
+        {
+            txtBuscar.BeforeTextChanging += (s, e) =>
+            {
+                if (TieneCaracteresRepetidos(e.NewText))
+                {
+                    e.Cancel = true;
+                }
+                else
+                {
+                    OcultarAlerta(alertBuscar);
+                }
+            };
+        }
+
+
+
+        private async void ExportarPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var citas = lvResultados.ItemsSource as List<Cita>;
+
+                if (citas == null || citas.Count == 0)
+                {
+                    await MostrarMensaje("Sin datos", "No hay resultados para exportar.");
+                    return;
+                }
+
+                // GENERAR IMÁGENES
+                string imgDoctores = await GuardarCanvasComoImagen(canvasDoctores, "doctores_pdf.png");
+                string imgDias = await GuardarCanvasComoImagen(canvasDias, "dias_pdf.png");
+                string imgEdades = await GuardarCanvasComoImagen(canvasEdades, "edades_pdf.png");
+                string imgMeses = await GuardarCanvasComoImagen(canvasMeses, "meses_pdf.png");
+
+                // FILE PICKER
+                var picker = new FileSavePicker();
+
+                picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+
+                picker.FileTypeChoices.Add(
+                    "PDF",
+                    new List<string>() { ".pdf" });
+
+                picker.SuggestedFileName = "Reporte_Citas";
+
+                var hwnd = WindowNative.GetWindowHandle(App.MainAppWindow);
+
+                InitializeWithWindow.Initialize(picker, hwnd);
+
+                StorageFile archivo = await picker.PickSaveFileAsync();
+
+                if (archivo == null)
+                    return;
+
+                // GENERAR PDF
+                Document.Create(container =>
+                {
+                    container.Page(page =>
+                    {
+                        page.Margin(30);
+
+                        // HEADER
+                        page.Header()
+                            .Text("Reporte de Citas")
+                            .FontSize(24)
+                            .Bold()
+                            .FontColor(QColors.Teal.Medium);
+
+                        // CONTENT
+                        page.Content().Column(col =>
+                        {
+                            // FECHA
+                            col.Item().Text($"Generado: {DateTime.Now:dd/MM/yyyy HH:mm}");
+
+                            col.Item().PaddingVertical(10);
+
+                            // TABLA
+                            col.Item().Table(table =>
+                            {
+                                table.ColumnsDefinition(columns =>
+                                {
+                                    columns.ConstantColumn(50);
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1.5f);
+                                });
+
+                                // ENCABEZADOS
+                                table.Header(header =>
+                                {
+                                    void HeaderCell(string text)
+                                    {
+                                        header.Cell()
+                                            .Background(QColors.Teal.Medium)
+                                            .Padding(5)
+                                            .Text(text)
+                                            .FontColor(QColors.White)
+                                            .Bold();
+                                    }
+
+                                    HeaderCell("ID");
+                                    HeaderCell("Paciente");
+                                    HeaderCell("Doctor");
+                                    HeaderCell("Fecha");
+                                    HeaderCell("Hora");
+                                });
+
+                                // FILAS
+                                foreach (var c in citas)
+                                {
+                                    table.Cell().Padding(5).Text(c.Id.ToString());
+                                    table.Cell().Padding(5).Text(c.Nombre);
+                                    table.Cell().Padding(5).Text(c.Doctor);
+                                    table.Cell().Padding(5).Text(c.FechaCita.ToString("dd/MM/yyyy"));
+                                    table.Cell().Padding(5).Text(c.Hora);
+                                }
+                            });
+
+                            col.Item().PaddingVertical(15);
+
+                            // TÍTULO GRÁFICAS
+                            col.Item()
+                                .Text("Estadísticas")
+                                .FontSize(18)
+                                .Bold();
+
+                            col.Item().PaddingVertical(10);
+
+                            // IMÁGENES
+                            // GRÁFICAS EN PARES
+                            col.Item().Row(row =>
+                            {
+                                // GRÁFICA DONA
+                                row.RelativeItem().Column(colLeyenda =>
+                                {
+                                    colLeyenda.Item()
+                                        .Text("Citas por Doctor")
+                                        .FontSize(12)
+                                        .Bold();
+
+                                    colLeyenda.Item().PaddingTop(5);
+
+                                    colLeyenda.Item()
+                                        .Width(200)
+                                        .Image(imgDoctores);
+
+                                    colLeyenda.Item().PaddingTop(5);
+
+                                    var leyendas = leyendaDoctores.ItemsSource as List<LeyendaItem>;
+
+                                    if (leyendas != null)
+                                    {
+                                        foreach (var item in leyendas)
+                                        {
+                                            colLeyenda.Item()
+                                                .Text($"• {item.Etiqueta}")
+                                                .FontSize(9);
+                                        }
+                                    }
+                                });
+
+                                // GRÁFICA DÍAS
+                                row.RelativeItem().Column(colDias =>
+                                {
+                                    colDias.Item()
+                                        .Text("Citas por Día")
+                                        .FontSize(14)
+                                        .Bold();
+
+                                    colDias.Item().PaddingTop(5);
+
+                                    colDias.Item()
+                                        .Width(250)
+                                        .Image(imgDias);
+                                });
+                            });
+
+                            col.Item().PaddingVertical(10);
+
+                            col.Item().PaddingTop(15);
+
+                            col.Item().Text("Distribución de edades")
+                                .FontSize(14)
+                                .Bold();
+
+                            col.Item()
+                                .AlignCenter()
+                                .Width(420)
+                                .Image(imgEdades);
+
+                            col.Item().PaddingTop(20);
+
+                            col.Item().Text("Citas por mes")
+                                .FontSize(14)
+                                .Bold();
+
+                            col.Item()
+                                .AlignCenter()
+                                .Width(420)
+                                .Image(imgMeses);
+                        });
+
+                        // FOOTER
+                        page.Footer()
+                            .AlignCenter()
+                            .Text(x =>
+                            {
+                                x.Span("Página ");
+                                x.CurrentPageNumber();
+                            });
+                    });
+                })
+                .GeneratePdf(archivo.Path);
+
+                await MostrarMensaje("Éxito", "PDF exportado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                await MostrarMensaje("Error", ex.Message);
+            }
+        }
+
+        private void Formulario_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow mainWindow = (MainWindow)App.MainAppWindow;
+
+            mainWindow.AppFrame.Navigate(typeof(FormularioPage));
+        }
+
+        private void Logout_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow mainWindow = (MainWindow)App.MainAppWindow;
+
+            mainWindow.AppFrame.Navigate(typeof(LoginPage));
+        }
+
+        private async void Admin_Click(object sender, RoutedEventArgs e)
+        {
+            await AdminService.AbrirPanelAdmin(this);
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -89,16 +547,22 @@ namespace Formulario_1
         {
             DateTime? desde = dpDesde.SelectedDate?.DateTime.Date;
             DateTime? hasta = dpHasta.SelectedDate?.DateTime.Date;
-
             if (desde.HasValue || hasta.HasValue)
             {
                 string texto = "";
+
                 if (desde.HasValue && hasta.HasValue)
+                {
                     texto = $"📅 {desde.Value:dd/MM/yyyy}  →  {hasta.Value:dd/MM/yyyy}";
+                }
                 else if (desde.HasValue)
+                {
                     texto = $"📅 Desde {desde.Value:dd/MM/yyyy}";
-                else
-                    texto = $"📅 Hasta {hasta.Value!:dd/MM/yyyy}";
+                }
+                else if (hasta.HasValue) 
+                {
+                    texto = $"📅 Hasta {hasta.Value:dd/MM/yyyy}";
+                }
 
                 txtChipRango.Text = texto;
                 chipRango.Visibility = Visibility.Visible;
@@ -139,8 +603,9 @@ namespace Formulario_1
                 else
                 {
                     res = todas
-                        .Where(x => x.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
-                        .ToList();
+                         .Where(x => x.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+                         .OrderByDescending(x => x.FechaRegistro)
+                         .ToList();
                 }
                 MostrarResultados(res, $"Búsqueda: \"{texto}\"");
                 return;
@@ -179,7 +644,10 @@ namespace Formulario_1
             else if (hasta.HasValue)
                 contexto += $"  |  hasta {hasta.Value:dd/MM/yy}";
 
-            MostrarResultados(q.ToList(), contexto);
+            MostrarResultados(
+                q.OrderByDescending(x => x.FechaRegistro).ToList(),
+                contexto
+);
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -187,7 +655,8 @@ namespace Formulario_1
         // ─────────────────────────────────────────────────────────────────
         private void MostrarResultados(List<Cita> citas, string contexto)
         {
-            lvResultados.ItemsSource = citas;
+            todas = citas;
+            lvResultados.ItemsSource = todas;
 
             // Contador
             int n = citas.Count;
@@ -206,6 +675,8 @@ namespace Formulario_1
 
             DibujarGraficas(citas);
         }
+
+        
 
         // ─────────────────────────────────────────────────────────────────
         // Helpers
@@ -292,13 +763,18 @@ namespace Formulario_1
                 var geom = new PathGeometry();
                 geom.Figures.Add(fig);
 
-                canvasDoctores.Children.Add(new XamlPath
+                var path = new XamlPath
                 {
                     Data = geom,
                     Fill = new SolidColorBrush(color),
                     Stroke = new SolidColorBrush(Colors.White),
-                    StrokeThickness = 2
-                });
+                    StrokeThickness = 2,
+                };
+
+               
+
+                // AGREGAR AL CANVAS
+                canvasDoctores.Children.Add(path);
 
                 // % en el segmento
                 double angMid = ang + delta / 2;

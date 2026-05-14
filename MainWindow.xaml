@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="Formulario_1.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6,15 +5,63 @@
     xmlns:local="using:Formulario_1"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d"
-    Title="Formulario_1">
+    mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop />
-    </Window.SystemBackdrop>
+    <Grid Background="#F4F6F8">
 
-    <Grid>
-        <Frame x:Name="rootFrame"/>
+        <!-- ========================================= -->
+        <!--          BARRA SUPERIOR CUSTOM            -->
+        <!-- ========================================= -->
+
+        <Grid x:Name="AppTitleBar"
+              Height="60"
+              Background="#00796B"
+              VerticalAlignment="Top">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- IZQUIERDA -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="18,0">
+
+                <!-- LOGO -->
+                <Border Width="42"
+                        Height="42"
+                        CornerRadius="21"
+                        Background="White"
+                        Margin="0,0,12,0">
+
+                    <Image Source="Assets/Logo.png"
+                           Stretch="Uniform"
+                           Margin="6"/>
+                </Border>
+
+                <!-- TEXTOS -->
+                <StackPanel VerticalAlignment="Center">
+
+                    <TextBlock Text="Consultorio San Ángel"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+
+                    <TextBlock Text="Sistema de Citas Médicas"
+                               FontSize="12"
+                               Foreground="#D9F3EE"/>
+                </StackPanel>
+            </StackPanel>
+
+        </Grid>
+
+        <!-- ========================================= -->
+        <!--                 FRAME                      -->
+        <!-- ========================================= -->
+
+        <Frame x:Name="rootFrame"
+               Margin="0,60,0,0"/>
+
     </Grid>
-
 </Window>

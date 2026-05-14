@@ -1,16 +1,27 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Application
     x:Class="Formulario_1.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Formulario_1">
+
     <Application.Resources>
+
         <ResourceDictionary>
+
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-                <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
-            <!-- Other app resources here -->
+
+            <!-- 👇 AQUÍ van tus estilos -->
+            <Style x:Key="AlertStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#C0392B"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="2,2,0,0"/>
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Style>
+
         </ResourceDictionary>
+
     </Application.Resources>
 </Application>

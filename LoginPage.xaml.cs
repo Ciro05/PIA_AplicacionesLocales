@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -6,11 +7,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.UI;
 using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Unicode;
+using System.Threading.Tasks;
 
 namespace Formulario_1
 {
@@ -21,6 +22,7 @@ namespace Formulario_1
         public LoginPage()
         {
             this.InitializeComponent();
+            SuscribirEventosTexto();
         }
 
 
@@ -45,7 +47,9 @@ namespace Formulario_1
             if (resultado == "OK")
             {
                 GuardarDatosLogin(user, true);
-                this.Frame.Navigate(typeof(FormularioPage));
+                MainWindow mainWindow = (MainWindow)App.MainAppWindow;
+
+                mainWindow.AppFrame.Navigate(typeof(FormularioPage));
             }
             else
             {
@@ -53,46 +57,44 @@ namespace Formulario_1
             }
         }
 
-
-        // =====================================================
-        //                    VER REPORTES (ADMIN)
-        // =====================================================
-        private async void VerReportes_Click(object sender, RoutedEventArgs e)
+        private bool TieneCaracteresRepetidos(string texto)
         {
-            string user = txtUsuario.Text;
-            string pass = txtPassword.Password;
-
-            if (EsAdminValido(user, pass))
-            {
-                this.Frame.Navigate(typeof(ReportsPage));
-            }
-            else
-            {
-                await MostrarMensaje("Acceso denegado", "Solo administradores pueden ver reportes.");
-            }
+            return Regex.IsMatch(texto, @"(.)\1{5,}");
         }
+
+        private void MostrarAlerta(TextBlock tb, string mensaje)
+        {
+            tb.Text = mensaje;
+            tb.Visibility = Visibility.Visible;
+        }
+
+        private void OcultarAlerta(TextBlock tb)
+        {
+            tb.Text = "";
+            tb.Visibility = Visibility.Collapsed;
+        }
+
+        private void SuscribirEventosTexto()
+        {
+            txtUsuario.BeforeTextChanging += (s, e) =>
+            {
+                if (TieneCaracteresRepetidos(e.NewText))
+                {
+                    e.Cancel = true;
+                    MostrarAlerta(alertUsuario, "No se permiten caracteres repetidos.");
+                }
+                else
+                {
+                    OcultarAlerta(alertUsuario);
+                }
+            };
+        }
+
 
         // =====================================================
         //          PANEL ADMIN (REGISTRAR / ELIMINAR)
         // =====================================================
-        private async void btnIrARegistro_Click(object sender, RoutedEventArgs e)
-        {
-            var loginAdmin = await MostrarDialogoAdmin();
 
-            // Verifica si se ingresaron credenciales
-            if (loginAdmin != null)
-            {
-                if (EsAdminValido(loginAdmin.Value.User, loginAdmin.Value.Pass))
-                {
-                    await MostrarOpcionesAdmin();
-                }
-                else
-                {
-                    await MostrarMensaje("Acceso Denegado",
-                        "Se requieren credenciales de Administrador.");
-                }
-            }
-        }
 
         // --- MENÚ DE OPCIONES ADMIN ---
         private async Task MostrarOpcionesAdmin()
@@ -137,7 +139,8 @@ namespace Formulario_1
 
             if (await confirm.ShowAsync() == ContentDialogResult.Primary)
             {
-                this.Frame.Navigate(typeof(FormularioPage));
+                MainWindow mainWindow = (MainWindow)App.MainAppWindow;
+                mainWindow.AppFrame.Navigate(typeof(FormularioPage));
             }
             else
             {
@@ -208,7 +211,7 @@ namespace Formulario_1
         private async Task MostrarDialogoNuevoUsuario()
         {
             var newUser = new TextBox { Header = "Nuevo Usuario" };
-            var newPass = new PasswordBox { Header = "Nueva Contraseña" }; // Cambiado a PasswordBox por seguridad
+            var newPass = new PasswordBox { Header = "Nueva Contraseña" };
 
             var newRol = new ComboBox { Header = "Rol" };
             newRol.Items.Add("Admin");
@@ -216,13 +219,14 @@ namespace Formulario_1
             newRol.Items.Add("Recepcion");
             newRol.SelectedIndex = 1;
 
-            // Este es tu mensajero de errores interno
+            // Mensajero de errores interno — se muestra en rojo dentro del diálogo
             var txtErrorInterno = new TextBlock
             {
                 Foreground = new SolidColorBrush(Colors.Red),
                 Text = "",
                 TextWrapping = TextWrapping.Wrap,
-                FontSize = 12
+                FontSize = 12,
+                Visibility = Visibility.Collapsed
             };
 
             var stack = new StackPanel
@@ -242,34 +246,56 @@ namespace Formulario_1
 
             dialog.PrimaryButtonClick += async (s, e) =>
             {
-                e.Cancel = true; 
+                // Siempre cancelamos el cierre automático para validar primero
+                e.Cancel = true;
+
+                // Ocultar error previo
+                txtErrorInterno.Visibility = Visibility.Collapsed;
+                txtErrorInterno.Text = "";
+
                 try
                 {
-                    txtErrorInterno.Text = ""; 
-
                     if (string.IsNullOrWhiteSpace(newUser.Text))
                     {
                         txtErrorInterno.Text = "El nombre de usuario es obligatorio.";
+                        txtErrorInterno.Visibility = Visibility.Visible;
                         return;
                     }
 
-                    string password = newPass.Password; 
+                    string password = newPass.Password;
 
-                    if (password.Length < 6)
+                    if (password.Length < 8)
                     {
-                        txtErrorInterno.Text = "La contraseña debe tener al menos 6 caracteres.";
+                        txtErrorInterno.Text = "La contraseña debe tener al menos 8 caracteres.";
+                        txtErrorInterno.Visibility = Visibility.Visible;
+                        return;
+                    }
+
+                    if (!password.Any(char.IsUpper))
+                    {
+                        txtErrorInterno.Text = "Debe contener al menos una mayúscula.";
+                        txtErrorInterno.Visibility = Visibility.Visible;
+                        return;
+                    }
+
+                    if (!password.Any(char.IsLower))
+                    {
+                        txtErrorInterno.Text = "Debe contener al menos una minúscula.";
+                        txtErrorInterno.Visibility = Visibility.Visible;
                         return;
                     }
 
                     if (!password.Any(char.IsDigit))
                     {
-                        txtErrorInterno.Text = "La contraseña debe incluir al menos un número.";
+                        txtErrorInterno.Text = "Debe contener al menos un número.";
+                        txtErrorInterno.Visibility = Visibility.Visible;
                         return;
                     }
 
+                    // Todo válido — guardar y cerrar
                     GuardarNuevoUsuario(newUser.Text, password, (string)newRol.SelectedItem);
 
-                    dialog.Hide(); 
+                    dialog.Hide();
 
                     await Task.Delay(300);
                     await MostrarMensaje("Éxito", "Usuario creado correctamente.");
@@ -277,19 +303,13 @@ namespace Formulario_1
                 catch (Exception ex)
                 {
                     txtErrorInterno.Text = ex.Message;
+                    txtErrorInterno.Visibility = Visibility.Visible;
                 }
             };
 
             await dialog.ShowAsync();
         }
 
-        // Método auxiliar para evitar el choque de diálogos al terminar
-        private async Task MostrarMensajeExitoRetrasado()
-        {
-            await Task.Delay(500); // Esperamos a que el primero termine de animar su cierre
-            await MostrarMensaje("Éxito", "Usuario registrado correctamente.");
-            await MostrarOpcionesAdmin();
-        }
 
         // --- VALIDAR USUARIO ---
         private bool ValidarUsuario(string user)
@@ -363,51 +383,40 @@ namespace Formulario_1
 
         private void GuardarNuevoUsuario(string user, string pass, string rol)
         {
-            try
+            string ruta = @"C:\AppCitas\usuarios.json";
+
+            var lista = JsonSerializer.Deserialize<List<UsuarioAcceso>>(File.ReadAllText(ruta))
+                        ?? new List<UsuarioAcceso>();
+
+            if (string.IsNullOrWhiteSpace(user))
+                throw new Exception("El usuario es obligatorio.");
+
+            if (lista.Any(u => u.Usuario.Equals(user, StringComparison.OrdinalIgnoreCase)))
+                throw new Exception("El usuario ya existe.");
+
+            if (pass.Length < 8)
+                throw new Exception("La contraseña debe tener al menos 8 caracteres.");
+
+            if (!pass.Any(char.IsUpper))
+                throw new Exception("Debe contener una mayúscula.");
+
+            if (!pass.Any(char.IsLower))
+                throw new Exception("Debe contener una minúscula.");
+
+            if (!pass.Any(char.IsDigit))
+                throw new Exception("Debe contener un número.");
+
+            lista.Add(new UsuarioAcceso
             {
-                string ruta = @"C:\AppCitas\usuarios.json";
+                Usuario = user,
+                Password = pass,
+                Rol = rol
+            });
 
-                var lista = JsonSerializer.Deserialize<List<UsuarioAcceso>>(File.ReadAllText(ruta))
-                            ?? new List<UsuarioAcceso>();
-
-                bool existe = lista.Any(u =>
-                    u.Usuario.Equals(user, StringComparison.OrdinalIgnoreCase));
-
-                if (existe)
-                {
-                    throw new Exception("El usuario ya existe.");
-                }
-
-                if (pass.Length < 6)
-                {
-                    throw new Exception("La contraseña debe tener al menos 6 caracteres.");
-                }
-
-                if (!pass.Any(char.IsDigit))
-                {
-                    throw new Exception("La contraseña debe contener al menos un número.");
-                }
-
-                lista.Add(new UsuarioAcceso
-                {
-                    Usuario = user,
-                    Password = pass,
-                    Rol = rol
-                });
-
-                var opciones = new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
-                };
-
-                File.WriteAllText(ruta, JsonSerializer.Serialize(lista, opciones));
-            }
-            catch (Exception ex)
+            File.WriteAllText(ruta, JsonSerializer.Serialize(lista, new JsonSerializerOptions
             {
-                Debug.WriteLine(ex.Message);
-                throw;
-            }
+                WriteIndented = true
+            }));
         }
 
         private void GuardarDatosLogin(string usuario, bool recordar)

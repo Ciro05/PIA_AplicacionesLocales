@@ -23,14 +23,15 @@ namespace Formulario_1
     /// </summary>
     public sealed partial class MainWindow : Window
     {
+        public Frame AppFrame => rootFrame;
         public MainWindow()
         {
             this.InitializeComponent();
+
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(AppTitleBar);
+
             rootFrame.Navigate(typeof(LoginPage));
-        }
-        private void Iniciar_Click(object sender, RoutedEventArgs e)
-        {
-            Content = new LoginPage();
         }
     }
 }

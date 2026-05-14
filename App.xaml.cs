@@ -15,6 +15,7 @@ using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
+using QuestPDF.Infrastructure;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -26,16 +27,21 @@ namespace Formulario_1
     /// </summary>
     public partial class App : Application
     {
+        public App()
+        {
+            this.InitializeComponent();
+
+            QuestPDF.Settings.License = LicenseType.Community;
+        }
+
         private Window? _window;
+
+        public static Window MainAppWindow { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
         /// executed, and as such is the logical equivalent of main() or WinMain().
         /// </summary>
-        public App()
-        {
-            InitializeComponent();
-        }
 
         /// <summary>
         /// Invoked when the application is launched.
@@ -44,7 +50,10 @@ namespace Formulario_1
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             _window = new MainWindow();
+            MainAppWindow = _window;
+
             _window.Activate();
         }
+
     }
 }

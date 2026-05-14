@@ -15,18 +15,15 @@
         <!-- ========================================================= -->
         <Grid.Resources>
 
-            <!-- Colores para estados de controles -->
-            <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="Black" />
-            <SolidColorBrush x:Key="TextControlForegroundFocused" Color="Black" />
-            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="White" />
-            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="White" />
+            <SolidColorBrush x:Key="TextControlForegroundPointerOver"    Color="Black" />
+            <SolidColorBrush x:Key="TextControlForegroundFocused"        Color="Black" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver"    Color="White" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused"        Color="White" />
 
-            <!-- Estilo global para textos -->
             <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="Black"/>
             </Style>
 
-            <!-- Estilo para cajas de texto -->
             <Style TargetType="TextBox">
                 <Setter Property="Foreground" Value="Black"/>
                 <Setter Property="Background" Value="White"/>
@@ -35,7 +32,6 @@
                 <Setter Property="CornerRadius" Value="6"/>
             </Style>
 
-            <!-- Estilo para contraseñas -->
             <Style TargetType="PasswordBox">
                 <Setter Property="Foreground" Value="Black"/>
                 <Setter Property="Background" Value="White"/>
@@ -43,14 +39,21 @@
                 <Setter Property="BorderThickness" Value="1"/>
             </Style>
 
-            <!-- Estilo para checkboxes -->
             <Style TargetType="CheckBox">
                 <Setter Property="Foreground" Value="Black"/>
             </Style>
 
-            <!-- Estilo para fechas -->
             <Style TargetType="DatePicker">
                 <Setter Property="Foreground" Value="Black"/>
+            </Style>
+
+            <!-- Estilo para alertas de error en rojo -->
+            <Style x:Key="AlertStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#C0392B"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="2,2,0,0"/>
+                <Setter Property="Visibility" Value="Collapsed"/>
             </Style>
 
         </Grid.Resources>
@@ -61,13 +64,46 @@
         <ScrollViewer>
             <StackPanel Padding="30" Spacing="25">
 
-                <!-- ===== TÍTULO ===== -->
-                <StackPanel>
-                    <TextBlock Text="FORMULARIO DE REGISTRO"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Foreground="#00796B"/>
-                </StackPanel>
+                <!-- ========================================================= -->
+                <!--                 BARRA DE NAVEGACIÓN                        -->
+                <!-- ========================================================= -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="FORMULARIO DE REGISTRO"
+                                    FontSize="28"
+                                    FontWeight="Bold"
+                                    Foreground="#00796B"/>
+                        <FontIcon Glyph="&#xF0E3;"
+                                   FontSize="30"
+                                   Foreground="#00796B"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                        <Button Content="Ver reportes"
+                                Click="Reportes_Click"
+                                Background="#00796B"
+                                Foreground="White"
+                                CornerRadius="8"/>
+                        <Button x:Name="btnRegistrar"
+                                Content="Administrar usuarios"
+                                Click="Admin_Click"
+                                Background="#00796B"
+                                Foreground="White"
+                                CornerRadius="8"/>
+                        <Button Content="Cerrar sesión"
+                                Click="Logout_Click"
+                                Background="#B00020"
+                                Foreground="White"
+                                CornerRadius="8"/>
+                    </StackPanel>
+                </Grid>
 
                 <!-- ========================================================= -->
                 <!--                      SECCIÓN CITA                         -->
@@ -75,10 +111,16 @@
                 <Border Background="White" CornerRadius="10" Padding="20">
                     <StackPanel Spacing="10">
 
-                        <TextBlock Text="Asignación de cita"
-                                   FontSize="20"
-                                   FontWeight="SemiBold"
-                                   Foreground="#00796B"/>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Text="Asignación de cita"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Foreground="#00796B"/>
+                            <FontIcon Glyph="&#xE930;"
+                                      FontSize="20"
+                                      Foreground="#00796B"
+                                      VerticalAlignment="Center"/>
+                        </StackPanel>
 
                         <TextBlock x:Name="txtIdCita"
                                    Text="Folio de cita: "
@@ -95,25 +137,34 @@
 
                             <!-- DOCTOR -->
                             <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Text="Doctor *"/>
-                                <ComboBox x:Name="cbDoctores" SelectedIndex="0" Foreground="Black" HorizontalAlignment="Stretch">
-                                    <ComboBoxItem Content="-- Selecciona un doctor  --" IsEnabled="False"/>
+                                <TextBlock Text="Doctor" FontSize="12" Foreground="Black"/>
+                                <ComboBox x:Name="cbDoctores"
+                                          SelectedIndex="0"
+                                          Foreground="Black"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="cbDoctores_SelectionChanged">
+                                    <ComboBoxItem Content="-- Selecciona un doctor  --" IsEnabled="False" Height="40"/>
                                 </ComboBox>
                             </StackPanel>
 
-                            <!-- FECHA -->
+                            <!-- FECHA CITA -->
+                            <!-- MinDate se establece en code-behind (hoy) para bloquear fechas pasadas -->
                             <StackPanel Grid.Column="1" Spacing="5">
                                 <TextBlock Text="Fecha *"/>
                                 <CalendarDatePicker x:Name="dpCita"
                                                     HorizontalAlignment="Stretch"
                                                     PlaceholderText="-- Selecciona fecha --"
-                                                    Foreground="Black"/>
+                                                    Foreground="Black"
+                                                    DateChanged="dpCita_DateChanged"/>
                             </StackPanel>
 
                             <!-- HORA -->
                             <StackPanel Grid.Column="2" Spacing="5">
                                 <TextBlock Text="Hora *"/>
-                                <ComboBox x:Name="cbHora" SelectedIndex="0" Foreground="Black" HorizontalAlignment="Stretch">
+                                <ComboBox x:Name="cbHora"
+                                          SelectedIndex="0"
+                                          Foreground="Black"
+                                          HorizontalAlignment="Stretch">
                                     <ComboBoxItem Content="-- Hora --" IsEnabled="False"/>
                                     <ComboBoxItem Content="09:00 - 10:00"/>
                                     <ComboBoxItem Content="10:00 - 11:00"/>
@@ -124,6 +175,9 @@
                                     <ComboBoxItem Content="15:00 - 16:00"/>
                                     <ComboBoxItem Content="16:00 - 17:00"/>
                                 </ComboBox>
+                                <!-- Alerta de hora ocupada / agenda llena -->
+                                <TextBlock x:Name="alertHora"
+                                           Style="{StaticResource AlertStyle}"/>
                             </StackPanel>
 
                         </Grid>
@@ -142,31 +196,38 @@
                                    Foreground="#00796B"/>
 
                         <Grid ColumnSpacing="15" RowSpacing="15">
-
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
                                 <ColumnDefinition/>
                             </Grid.ColumnDefinitions>
-
                             <Grid.RowDefinitions>
                                 <RowDefinition/>
                                 <RowDefinition/>
                             </Grid.RowDefinitions>
 
                             <!-- NOMBRE -->
-                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
                                 <TextBlock Text="Nombre completo *"/>
                                 <TextBox x:Name="txtNombre" Height="40"/>
+                                <!-- Alerta nombre -->
+                                <TextBlock x:Name="alertNombre"
+                                           Style="{StaticResource AlertStyle}"/>
                             </StackPanel>
 
                             <!-- TELÉFONO -->
-                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5">
+                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
                                 <TextBlock Text="Teléfono *"/>
-                                <TextBox x:Name="txtTelefono" Height="40" MaxLength="10"/>
+                                <!-- MaxLength se respeta también desde BeforeTextChanging -->
+                                <TextBox x:Name="txtTelefono" Height="40" MaxLength="10"
+                                         InputScope="Number"/>
+                                <!-- Alerta teléfono -->
+                                <TextBlock x:Name="alertTelefono"
+                                           Style="{StaticResource AlertStyle}"/>
                             </StackPanel>
 
                             <!-- NACIMIENTO -->
-                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5">
+                            <!-- MaxDate = hoy (en code-behind) para bloquear fechas futuras -->
+                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
                                 <TextBlock Text="Nacimiento *"/>
                                 <CalendarDatePicker x:Name="dpNacimiento"
                                                     HorizontalAlignment="Stretch"
@@ -175,15 +236,18 @@
                             </StackPanel>
 
                             <!-- CORREO -->
-                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5">
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
                                 <TextBlock Text="Correo"/>
                                 <TextBox x:Name="txtCorreo" Height="40"/>
+                                <!-- Alerta correo -->
+                                <TextBlock x:Name="alertCorreo"
+                                           Style="{StaticResource AlertStyle}"/>
                             </StackPanel>
 
                         </Grid>
                     </StackPanel>
                 </Border>
-                
+
                 <!-- ========================================================= -->
                 <!--                 SECCIÓN: HISTORIAL MÉDICO                 -->
                 <!-- ========================================================= -->
@@ -198,51 +262,60 @@
                         <!-- ENFERMEDADES -->
                         <TextBlock Text="¿Tiene enfermedades crónicas?"/>
                         <StackPanel Orientation="Horizontal" Spacing="30">
-
                             <CheckBox x:Name="chkEnfSi"
                                       Checked="chkEnfSi_Checked"
                                       Unchecked="chkEnfSi_Unchecked">
                                 <TextBlock Text="Sí" Foreground="Black"/>
                             </CheckBox>
-
                             <CheckBox x:Name="chkEnfNo"
                                       Checked="chkEnfNo_Checked">
                                 <TextBlock Text="No" Foreground="Black"/>
                             </CheckBox>
-
                         </StackPanel>
 
-                        <TextBox x:Name="txtenfermedades"
-                                 Visibility="Collapsed"
-                                 PlaceholderText="Especifique enfermedades"/>
+                        <StackPanel Spacing="4">
+                            <TextBox x:Name="txtenfermedades"
+                                     Visibility="Collapsed"/>
+                            <!-- Alerta enfermedades -->
+                            <TextBlock x:Name="alertEnfermedades"
+                                       Style="{StaticResource AlertStyle}"/>
+                        </StackPanel>
 
                         <!-- CIRUGÍAS -->
                         <TextBlock Text="¿Ha tenido cirugías mayores?"/>
                         <StackPanel Orientation="Horizontal" Spacing="30">
-
                             <CheckBox x:Name="chkCirSi"
                                       Checked="chkCirSi_Checked"
                                       Unchecked="chkCirSi_Unchecked">
                                 <TextBlock Text="Sí" Foreground="Black"/>
                             </CheckBox>
-
                             <CheckBox x:Name="chkCirNo"
                                       Checked="chkCirNo_Checked">
                                 <TextBlock Text="No" Foreground="Black"/>
                             </CheckBox>
-
                         </StackPanel>
 
-                        <TextBox x:Name="txtcirugias"
-                                 Visibility="Collapsed"
-                                 PlaceholderText="Especifique cirugías"/>
+                        <StackPanel Spacing="4">
+                            <TextBox x:Name="txtcirugias"
+                                     Visibility="Collapsed"/>
+                            <!-- Alerta cirugías -->
+                            <TextBlock x:Name="alertCirugias"
+                                       Style="{StaticResource AlertStyle}"/>
+                        </StackPanel>
 
-                        <!-- OTROS DATOS -->
+                        <!-- MEDICAMENTOS -->
                         <TextBlock Text="Medicamentos actuales"/>
                         <TextBox x:Name="txtMedicamentos"/>
+                        <!-- Alerta medicamentos -->
+                        <TextBlock x:Name="alertMedicamentos"
+                                   Style="{StaticResource AlertStyle}"/>
 
+                        <!-- ALERGIAS -->
                         <TextBlock Text="Alergias"/>
                         <TextBox x:Name="txtAlergias"/>
+                        <!-- Alerta alergias -->
+                        <TextBlock x:Name="alertAlergias"
+                                   Style="{StaticResource AlertStyle}"/>
 
                     </StackPanel>
                 </Border>
@@ -261,6 +334,9 @@
                         <TextBox x:Name="txtMotivo"
                                  AcceptsReturn="True"
                                  Height="100"/>
+                        <!-- Alerta motivo -->
+                        <TextBlock x:Name="alertMotivo"
+                                   Style="{StaticResource AlertStyle}"/>
 
                     </StackPanel>
                 </Border>

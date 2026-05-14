@@ -14,11 +14,13 @@
         <!--                  RECURSOS Y ESTILOS GLOBALES                 -->
         <!-- ============================================================ -->
         <Grid.Resources>
+            <!-- Colores para estados de controles -->
             <SolidColorBrush x:Key="TextControlForegroundPointerOver"   Color="Black"/>
             <SolidColorBrush x:Key="TextControlForegroundFocused"       Color="Black"/>
             <SolidColorBrush x:Key="TextControlBackgroundPointerOver"   Color="White"/>
             <SolidColorBrush x:Key="TextControlBackgroundFocused"       Color="White"/>
-
+            
+            <!-- Estilo para calendario -->
             <Style TargetType="DatePicker">
                 <Setter Property="Foreground"  Value="Black"/>
                 <Setter Property="Background"  Value="White"/>
@@ -27,18 +29,22 @@
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="MinWidth" Value="110"/>
             </Style>
-
+            
+            <!-- Estilo global para textos -->
             <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="Black"/>
             </Style>
+            
+            <!-- Estilo para cajas de texto -->
             <Style TargetType="TextBox">
                 <Setter Property="Foreground"      Value="Black"/>
                 <Setter Property="Background"      Value="White"/>
                 <Setter Property="BorderBrush"     Value="#CCCCCC"/>
                 <Setter Property="BorderThickness" Value="2"/>
                 <Setter Property="CornerRadius" Value="6"/>
-
             </Style>
+
+            <!-- Estilo para ComboBox -->
             <Style TargetType="ComboBox">
                 <Setter Property="Foreground"      Value="Black"/>
                 <Setter Property="Background"      Value="White"/>
@@ -49,13 +55,57 @@
         </Grid.Resources>
 
         <ScrollViewer>
-            <StackPanel Padding="30" Spacing="20">
+            <StackPanel Padding="30" Spacing="25">
 
-                <!-- TÍTULO -->
-                <TextBlock Text="REPORTES DE CITAS"
+                <!-- ========================================================= -->
+                <!--                 BARRA DE NAVEGACIÓN                        -->
+                <!-- ========================================================= -->
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LOGO Y TÍTULO -->
+                    <StackPanel Orientation="Horizontal"
+                        Spacing="12"
+                        VerticalAlignment="Center">
+                       
+                        <TextBlock Text="REPORTES"
                            FontSize="28"
                            FontWeight="Bold"
                            Foreground="#00796B"/>
+
+                        <FontIcon Glyph="&#xE9F9;"
+                                   FontSize="26"
+                                   Foreground="#00796B"/>
+                    </StackPanel>
+
+                    <!-- BOTONES -->
+                    <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10">
+
+                        <Button Content="Formulario"
+                        Click="Formulario_Click"
+                        Background="#00796B"
+                        Foreground="White"
+                        CornerRadius="8"/>
+
+                        <Button Content="Administrar usuarios"
+                        Click="Admin_Click"
+                        Background="#00796B"
+                        Foreground="White"
+                        CornerRadius="8"/>
+
+                        <Button Content="Cerrar sesión"
+                        Click="Logout_Click"
+                        Background="#B00020"
+                        Foreground="White"
+                        CornerRadius="8"/>
+                    </StackPanel>
+                </Grid>
 
                 <!-- ======================================================= -->
                 <!--                      FILTROS                             -->
@@ -63,12 +113,23 @@
                 <Border Background="White" CornerRadius="10" Padding="20">
                     <StackPanel Spacing="15">
 
-                        <TextBlock Text="Filtros de búsqueda"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="#00796B"/>
+                        <!-- TÍTULO -->
+                        <StackPanel Orientation="Horizontal" Spacing="8">
 
-                        <!-- FILA 1: Buscar + Doctor + Botones -->
+                            <TextBlock Text="Filtros de búsqueda"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       Foreground="#00796B"
+                       VerticalAlignment="Center"/>
+
+                            <FontIcon Glyph="&#xF78B;" 
+                      FontSize="19" 
+                      Foreground="#00796B"
+                      VerticalAlignment="Center"/>
+
+                        </StackPanel>
+
+                        <!-- FILA PRINCIPAL -->
                         <Grid ColumnSpacing="15">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*"/>
@@ -76,108 +137,157 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- BUSCAR PACIENTE -->
+                            <!-- BUSCAR -->
                             <StackPanel Grid.Column="0" Spacing="4">
-                                <TextBlock Text="Buscar por folio de cita" FontSize="12" Foreground="Black"/>
+                                <TextBlock Text="Buscar por folio de cita"
+                                           FontSize="12"
+                                           Foreground="Black"/>
+
                                 <TextBox x:Name="txtBuscar"
                                          Height="40"/>
+                                <TextBlock x:Name="alertBuscar"
+                                   Style="{StaticResource AlertStyle}"/>
                             </StackPanel>
 
                             <!-- DOCTOR -->
                             <StackPanel Grid.Column="1" Spacing="4">
-                                <TextBlock Text="Doctor" FontSize="12" Foreground="Black"/>
+                                <TextBlock Text="Doctor"
+                           FontSize="12"
+                           Foreground="Black"/>
                                 <ComboBox x:Name="cbFiltroDoctor"
-                                          HorizontalAlignment="Stretch"
-                                          Height="40"/>
+                                          Height="40"
+                                          MinWidth="320"
+                                          HorizontalAlignment="Stretch"/>       
                             </StackPanel>
 
                             <!-- BOTÓN BUSCAR -->
-                            <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Bottom">
-                                <TextBlock Text=" " FontSize="12"/>
+                            <StackPanel Grid.Column="2"
+                        VerticalAlignment="Bottom">
+
                                 <Button Content="Buscar"
-                                        Width="110"
-                                        Height="40"
-                                        Background="#00796B"
-                                        Foreground="White"
-                                        CornerRadius="6"
-                                        Click="Buscar_Click"/>
+                        Width="110"
+                        Height="40"
+                        Background="#00796B"
+                        Foreground="White"
+                        CornerRadius="6"
+                        Click="Buscar_Click"/>
                             </StackPanel>
                         </Grid>
 
-                        <!-- FILA 2: Rango de fechas mejorado -->
-                        <Grid ColumnSpacing="0">
+                        <!-- FILA FECHAS + EXPORTAR -->
+                        <Grid ColumnSpacing="15">
+
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" 
-                                    Background="#F1F3F4" 
-                                    CornerRadius="8" 
-                                    Padding="15,10" 
-                                    BorderBrush="#E0E0E0" 
+                            <!-- FECHAS -->
+                            <Border Grid.Column="0"
+                                    Background="#F1F3F4"
+                                    CornerRadius="8"
+                                    Padding="15,10"
+                                    BorderBrush="#E0E0E0"
                                     BorderThickness="1">
 
-                                <StackPanel Orientation="Horizontal" Spacing="15">
-                                    <!-- Icono o Etiqueta de Sección -->
-                                    <FontIcon Glyph="&#xEC92;" 
-                                            FontSize="16" 
-                                            Foreground="#00796B" 
-                                            VerticalAlignment="Center" 
-                                            Margin="0,0,5,0"/>
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="15">
+
+                                    <!-- ICONO -->
+                                    <FontIcon Glyph="&#xE787;"
+                                              FontSize="16"
+                                              Foreground="#00796B"
+                                              VerticalAlignment="Center"/>
 
                                     <!-- DESDE -->
                                     <StackPanel Spacing="2">
-                                            <TextBlock Text="DESDE" 
-                                                    FontSize="10" 
-                                                    FontWeight="Bold" 
-                                                    Foreground="#5F6368" 
-                                                    CharacterSpacing="100"/>
-                                        <DatePicker x:Name="dpDesde" 
-                                                    Width="220" 
-                                                    Foreground="Black"
-                                                    BorderThickness="0,0,0,1" 
-                                                    BorderBrush="#00796B"/>
-                                    </StackPanel>
-                                        <!-- HASTA -->
-                                    <StackPanel Spacing="2">
-                                            <TextBlock Text="HASTA" 
-                                                    FontSize="10" 
-                                                    FontWeight="Bold" 
-                                                    Foreground="#5F6368" 
-                                                    CharacterSpacing="100"/>
-                                    <DatePicker x:Name="dpHasta" 
-                                               Width="220" 
-                                                    Foreground="Black"
-                                                    BorderThickness="0,0,0,1" 
-                                                    BorderBrush="#00796B"/>
 
+                                        <TextBlock Text="DESDE"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="#5F6368"
+                                                   CharacterSpacing="100"/>
+
+                                        <DatePicker x:Name="dpDesde"
+                                                    Width="220"
+                                                    Foreground="Black"
+                                                    BorderThickness="0,0,0,1"
+                                                    BorderBrush="#00796B"/>
                                     </StackPanel>
+
+                                    <!-- HASTA -->
+                                    <StackPanel Spacing="2">
+
+                                        <TextBlock Text="HASTA"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="#5F6368"
+                                                   CharacterSpacing="100"/>
+
+                                        <DatePicker x:Name="dpHasta"
+                                                    Width="220"
+                                                    Foreground="Black"
+                                                    BorderThickness="0,0,0,1"
+                                                    BorderBrush="#00796B"/>
                                     </StackPanel>
+                                </StackPanel>
                             </Border>
 
-                                <!-- CHIP de rango activo -->
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20,0,0,0">
+                            <!-- CHIP -->
+                            <StackPanel Grid.Column="1"
+                        VerticalAlignment="Center">
+
                                 <Border x:Name="chipRango"
-                                            Background="#E0F2F1"
-                                            CornerRadius="20"
-                                            Padding="12,8"
-                                            Visibility="Collapsed"
-                                            HorizontalAlignment="Left">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        Background="#E0F2F1"
+                                        CornerRadius="20"
+                                        Padding="12,8"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Left">
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8">
+
                                         <TextBlock x:Name="txtChipRango"
-                                               FontSize="12"
-                                               Foreground="#00796B"
-                                               VerticalAlignment="Center"/>
+                                                   FontSize="12"
+                                                   Foreground="#00796B"
+                                                   VerticalAlignment="Center"/>
+
                                         <Button Content="✕"
-                                            FontSize="10"
-                                            Width="22" Height="22"
-                                            Padding="0"
-                                            Background="Transparent"
-                                            Foreground="#00796B"
-                                            Click="LimpiarFechas_Click"/>
+                                                FontSize="10"
+                                                Width="22"
+                                                Height="22"
+                                                Padding="0"
+                                                Background="Transparent"
+                                                Foreground="#00796B"
+                                                Click="LimpiarFechas_Click"/>
                                     </StackPanel>
                                 </Border>
+                            </StackPanel>
+
+                            <!-- BOTONES EXPORTAR -->
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="10"
+                                        VerticalAlignment="Center">
+
+                                <!-- EXCEL -->
+                                <Button Content="Exportar Excel"
+                                        Height="40"
+                                        Background="#1D6F42"
+                                        Foreground="White"
+                                        CornerRadius="6"
+                                        Padding="18,0"
+                                        Click="ExportarExcel_Click"/>
+
+                                <!-- PDF -->
+                                <Button Content="Exportar PDF"
+                                        Height="40"
+                                        Background="#C62828"
+                                        Foreground="White"
+                                        CornerRadius="6"
+                                        Padding="18,0"
+                                        Click="ExportarPdf_Click"/>
                             </StackPanel>
                         </Grid>
 
@@ -195,23 +305,42 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0"
-                                       Text="Resultados"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       Foreground="#00796B"/>
-
-                            <Border Grid.Column="1"
-                                    Background="#E0F2F1"
-                                    CornerRadius="12"
-                                    Padding="10,4">
-                                <TextBlock x:Name="txtContador"
-                                           Text="0 citas"
-                                           FontSize="13"
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Resultados"
+                                           FontSize="18"
                                            FontWeight="SemiBold"
                                            Foreground="#00796B"/>
+
+                                <FontIcon Glyph="&#xE700;" 
+                                          FontSize="19" 
+                                          Foreground="#00796B"
+                                          VerticalAlignment="Center"/>
+
+                                <ComboBox x:Name="cbOrdenamiento" 
+                                          PlaceholderText="Ordenar por fecha"
+                                          Margin="15,0,0,0"
+                                          Width="210"
+                                          Height="35"
+                                          FontSize="12"
+                                          SelectionChanged="cbOrdenamiento_SelectionChanged">
+                                    <ComboBoxItem Content="Primero las citas más antiguas" Tag="Asc"/>
+                                    <ComboBoxItem Content="Primero las citas más recientes" Tag="Desc"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <Border Grid.Column="2"
+                    Background="#E0F2F1"
+                    CornerRadius="12"
+                    Padding="10,4"
+                    VerticalAlignment="Center">
+                                <TextBlock x:Name="txtContador"
+                           Text="0 citas"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="#00796B"/>
                             </Border>
                         </Grid>
 
@@ -294,12 +423,19 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0"
-                               Text="Estadísticas"
-                               FontSize="22"
-                               FontWeight="Bold"
-                               Foreground="#00796B"
-                               VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="Estadísticas"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="#00796B"
+                                   VerticalAlignment="Center"/>
+
+                        <FontIcon Glyph="&#xE9D2;" 
+                                    FontSize="19" 
+                                    Foreground="#00796B"
+                                    VerticalAlignment="Center"/>
+                    </StackPanel>
 
                     <Border Grid.Column="1"
                             x:Name="chipContexto"
@@ -404,7 +540,6 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-
             </StackPanel>
         </ScrollViewer>
     </Grid>
